@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Silvia Animator</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header>
+      <strong
+        ><svg width="34" height="36" viewBox="0 0 36 36" fill="none">
+          <path d="M4 17V9L18 1L32 9V16L18 8Z" fill="#c6acff" />
+          <path d="M4 20L18 12L32 20L18 28Z" fill="#a37cff" />
+          <path d="M4 23L18 31L32 23V28L18 36L4 28Z" fill="#7854e9" /></svg
+        >Silvia <span>Animator</span></strong
+      >
+      <div id="project"></div>
+      <button class="primary" id="export">
+        <i data-lucide="download"></i><span>Export video</span>
+      </button>
+    </header>
+    <main>
+      <section id="studio">
+        <div id="toolbar">
+          <div class="switch">
+            <button id="flat"><i data-lucide="layers"></i>2D</button
+            ><button id="solid" class="active">
+              <i data-lucide="box"></i>3D
+            </button>
+          </div>
+          <label class="ratio"
+            ><i data-lucide="rectangle-vertical"></i
+            ><select id="ratio" aria-label="Aspect ratio">
+              <option>9:16</option>
+              <option>16:9</option>
+              <option>1:1</option>
+            </select></label
+          >
+          <div class="tools">
+            <button id="cc" class="selected" title="Toggle captions">
+              <i data-lucide="captions"></i></button
+            ><button id="full" title="Fullscreen">
+              <i data-lucide="maximize"></i>
+            </button>
+          </div>
+        </div>
+        <div id="stage"><canvas width="720" height="1280"></canvas></div>
+        <footer>
+          <div class="row">
+            <small id="elapsed"></small
+            ><input
+              aria-label="Seek"
+              type="range"
+              id="seek"
+              step=".01"
+              min="0"
+              value="0"
+            /><small id="end"></small>
+          </div>
+          <div class="transport">
+            <button id="mute" title="Mute">
+              <i data-lucide="volume-2"></i>
+            </button>
+            <div>
+              <button id="prev" title="Previous shot">
+                <i data-lucide="skip-back"></i></button
+              ><button id="play" title="Play or pause">
+                <i data-lucide="play"></i></button
+              ><button id="next" title="Next shot">
+                <i data-lucide="skip-forward"></i>
+              </button>
+            </div>
+            <select id="speed" aria-label="Playback speed">
+              <option value=".5">0.5×</option>
+              <option value="1" selected>1×</option>
+              <option value="1.5">1.5×</option>
+              <option value="2">2×</option>
+            </select>
+          </div>
+        </footer>
+      </section>
+      <aside>
+        <nav>
+          <button class="selected" id="storyTab">
+            <i data-lucide="clapperboard"></i>Storyboard</button
+          ><button id="audioTab"><i data-lucide="audio-lines"></i>Audio</button>
+        </nav>
+        <section id="board">
+          <div class="actions">
+            <button id="paste" class="primary">
+              <i data-lucide="clipboard-paste"></i>Paste story</button
+            ><button id="copy">
+              <i data-lucide="sparkles"></i>Claude prompt
+            </button>
+          </div>
+          <div class="heading">
+            <b>Shots <span id="count"></span></b><small id="position"></small>
+          </div>
+          <div id="shots"></div>
+        </section>
+        <section id="audio" hidden>
+          <h2>Audio tracks</h2>
+          <div id="tracks"></div>
+          <p>
+            Sync fits all shots to the voice recording, using line length or
+            each shot’s duration. Name custom effects after their cue, like
+            katok.wav.
+          </p>
+        </section>
+      </aside>
+    </main>
+    <dialog id="editor">
+      <h2>Paste story</h2>
+      <p>
+        Paste Claude’s STORY code below. You can append TULOY or apply a PALIT
+        edit.
+      </p>
+      <textarea
+        aria-label="Story code"
+        spellcheck="false"
+        placeholder="const STORY = { … };"
+      ></textarea>
+      <p id="error" role="alert"></p>
+      <div class="row">
+        <button id="restore">Load example</button
+        ><button data-close>Cancel</button
+        ><button id="apply" class="primary">Use story</button>
+      </div>
+    </dialog>
+    <dialog id="guide">
+      <h2>Claude prompt</h2>
+      <p>
+        Replace [YOUR IDEA] with your story, send the prompt to Claude, then
+        paste the response here.
+      </p>
+      <textarea aria-label="Prompt"></textarea>
+      <div class="row">
+        <button data-close>Close</button
+        ><button id="clip" class="primary">Copy prompt</button>
+      </div>
+    </dialog>
+    <dialog id="render">
+      <h2>Export video</h2>
+      <p id="details"></p>
+      <progress value="0" max="1"></progress>
+      <div class="row">
+        <button id="cancel">Cancel</button
+        ><button class="primary" id="start">Start export</button>
+      </div>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>
