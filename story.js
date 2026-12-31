@@ -1,5 +1,9 @@
 import JSON5 from "json5";
 export function parse(source, current) {
+  return parseImport(source, current).story;
+}
+export function parseImport(source, current) {
+  let fullStory = false;
   let input = source
     .trim()
     .replace(/^```(?:js|javascript|json)?\s*|\s*```$/gi, "")
@@ -41,6 +45,7 @@ export function parse(source, current) {
     const data = JSON5.parse(input.slice(0, i));
     input = input.slice(i).replace(/^\s*;?\s*/, "");
     if (kind === "STORY") {
+      fullStory = true;
       if (result) throw Error("Use TULOY for a second block.");
       result = data;
     } else {
@@ -102,16 +107,37 @@ export function parse(source, current) {
           "Shot " + (i + 1) + " needs a cast entry with a base for " + c.id,
         );
     }
-    if (
-      typeof s.sfx === "object" &&
-      s.sfx !== null &&
-      typeof s.sfx.id !== "string"
-    )
-      fail();
+    for (const cue of soundCues(s.sfx)) {
+      if (
+        typeof cue.id !== "string" ||
+        !cue.id.trim() ||
+        (cue.sa != null && !Number.isFinite(cue.sa)) ||
+        (cue.lakas != null && (!Number.isFinite(cue.lakas) || cue.lakas < 0))
+      )
+        throw Error(
+          "Check shot " +
+            (i + 1) +
+            ": each sound effect needs a name or {id, sa, lakas}.",
+        );
+    }
     if (s.duration != null && (!Number.isFinite(s.duration) || s.duration <= 0))
       fail();
   }
-  return result;
+  // Edits and continuations belong to the open project. A full script can
+  // reuse recordings only when the same episode and narration are retained.
+  const reset =
+    fullStory &&
+    (!current ||
+      result.kuwento !== current.kuwento ||
+      result.part !== current.part ||
+      result.shots.length !== current.shots.length ||
+      result.shots.some((s, i) => s.say !== current.shots[i].say));
+  return { story: result, reset };
+}
+export function soundCues(sfx) {
+  if (sfx == null) return [];
+  const list = Array.isArray(sfx) ? sfx : [sfx];
+  return list.map((c) => (typeof c === "string" ? { id: c } : (c ?? {})));
 }
 export function timeline(story, seconds) {
   const lengths = story.shots.map(
@@ -136,4 +162,4 @@ set: bahay, kusina, terminal, eskinita, palengke, simbahan, tindahan (3D sari-sa
 cam: mukha, close, medium, two, balikat, tagilid, malayo, mataas, wide, kamay, low, gilid, tanawin, grupo. move: zoom, push, pull, right, left, taas, baba, still, layo.
 at: left, center, right or number. face: duda, shock, neutral, ngiti, halakhak, happy, isip, sad, tulog, pagod, gutom, iyak, nahihiya, kilig, kindat. pose: idle, point, hold, telepono, think, tawa, kamot, upo, tulog, kain, yuko, iyak, walk, hip, halukipkip, luhod, palakpak, cheer, takbo, wave. Optional labas:'kanan' or 'kaliwa', emote:'tanong', hold: martilyo, cellphone, pagkain, isda, bayong.
 Optional shot props gamit:[{id:'cake',at:[0,0,.5],laki:.7}] IDs pinto, cake, bus, tindahan, sako, kaldero.
-Optional sfx: suspense, pop, whoosh, makina, hakbang, ding, kampana, tagumpay, tilaok, katok or {id:'ding',sa:0.5} where sa is seconds into shot.`;
+Optional sfx: suspense, pop, whoosh, makina, hakbang, ding, kampana, tagumpay, tilaok, katok or {id:'ding',sa:0.5} where sa is seconds into shot. For multiple effects use sfx:['hakbang',{id:'ding',sa:0.5}].`;

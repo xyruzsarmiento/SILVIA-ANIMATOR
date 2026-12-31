@@ -22,7 +22,7 @@ import {
   Sparkles,
 } from "lucide";
 import sample from "./example.js";
-import { parse, timeline, prompt } from "./story.js";
+import { parse, parseImport, timeline, prompt } from "./story.js";
 import { illustration } from "./cartoon.js";
 import { analyze, align, cueWords } from "./timing.js";
 import { engine } from "./scene.js";
@@ -432,7 +432,7 @@ for (const id of ["storyTab", "audioTab"])
     $("board").hidden = !board;
     $("audio").hidden = board;
   };
-sound.tracks(
+const resetRecordings = sound.tracks(
   $("tracks"),
   pause,
   (buffer) => {
@@ -488,10 +488,18 @@ $("shop").onclick = () => {
 };
 $("apply").onclick = () => {
   try {
-    const data = parse(editor.value, story);
+    const { story: data, reset } = parseImport(editor.value, story);
+    if (reset) {
+      resetRecordings();
+      voice = null;
+      $("speed").value = "1";
+    }
     if (editor.value === shopCode) setMode("solid");
     if (data.style === "roblox" && mode !== "roblox") setMode("roblox");
+    $("storyTab").click();
     load(data);
+    $("shots").scrollTop = 0;
+    if (reset) notify("New story loaded · Shot 1 · 00:00");
     editor.value = "const STORY = " + JSON.stringify(data, null, 2) + ";";
     try {
       localStorage.setItem("silvia", editor.value);

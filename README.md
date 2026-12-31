@@ -19,7 +19,7 @@ Install Node.js 22.12+ and run `npm ci`, then `npm run dev`. Use `npm test` for 
 
 Select **Roblox** next to 2D and 3D to render your current story with original block-style avatars, a town camera and one-word captions. Switching modes preserves the current story, position and voice timing. The last selected mode is remembered locally. Use **Claude prompt** while Roblox is selected to generate a compatible story.
 
-Choose **Try “In This Town” story** and **Use story** to load the 11-shot example. This replaces the current script. Remove any unrelated voice track first. The mode uses WebGL 2 and renders locally, without a Roblox account or a game connection.
+Choose **Try “In This Town” story** and **Use story** to load the 11-shot example. This replaces the current script. Previous voice and music tracks are cleared automatically. The mode uses WebGL 2 and renders locally, without a Roblox account or a game connection.
 
 - Set `style:'roblox'` on a STORY to select the mode when applying a script.
 - Use `set:'town'`, `set:'sky'` or `set:'snow'` for the clock-tower street, floating bridges or snowy village. Existing locations also work. Choose `light:'gabi'` and `ulan:true` for a rainy night.
@@ -35,7 +35,9 @@ Use `set: 'tindahan'` for the sari-sari store, `base: 'tindera'` for the vendor 
 
 Use a clean voice track that follows the script in order. Silvia measures speech energy every 20 milliseconds and looks for pauses. It chooses a sequence of cuts using pause length and estimated spoken syllables, then times subtitle words against speech within each shot. The character named by `talk` moves their mouth with the voice envelope. This estimates timing without transcribing the audio or identifying speakers. Background music mixed into the voice file, extra dialogue or long pauses can introduce errors. Use separate audio tracks for best results.
 
-Without a voice track, each shot uses its optional `duration` in seconds or an estimate based on narration length. Adding a voice takes priority over these durations. Applying an edited story automatically realigns the loaded voice.
+Without a voice track, each shot uses its optional `duration` in seconds or an estimate based on narration length. Adding a voice takes priority over these durations. Applying a full STORY with a different title, part or narration resets playback to shot 1 at 00:00, clears manual timing, voice and background music, and recalculates the duration. Custom effect files stay available by name. Visual edits with unchanged narration and standalone TULOY or PALIT blocks retain the recordings. Invalid input leaves the project intact.
+
+A shot can play multiple effects, for example `sfx: ['ibon', 'my_kariton', {id:'hakbang', sa:0.5, lakas:0.4}]`. Upload a matching custom audio file for names without a built-in sound, such as `my_kariton.mp3`.
 
 ## Data format
 
