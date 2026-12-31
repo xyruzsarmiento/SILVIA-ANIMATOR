@@ -1,7 +1,10 @@
+import { town } from "./town.js";
+import { townStory, townPrompt } from "./townStory.js";
 import shop from "./shop.js";
 import {
   createIcons,
   Download,
+  Blocks,
   Layers,
   Box,
   RectangleVertical,
@@ -29,6 +32,7 @@ const icons = () =>
   createIcons({
     icons: {
       Download,
+      Blocks,
       Layers,
       Box,
       RectangleVertical,
@@ -81,6 +85,25 @@ function subtitles(s, time) {
   const { width: w, height: h } = ctx.canvas;
   const current = s.cues.findLastIndex((c) => c.time <= time + 0.045);
   if (current < 0) return;
+  if (mode === "roblox") {
+    const word = s.cues[current].word;
+    const age = Math.max(0, time - s.cues[current].time);
+    const size = Math.round(
+      Math.min(w * 0.091, h * 0.099) *
+        (1 + 0.1 * Math.sin(Math.min(1, age / 0.13) * Math.PI)),
+    );
+    ctx.font = "1000 " + size + "px Arial,sans-serif";
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "center";
+    ctx.lineJoin = "round";
+    const y = h * (w < h ? 0.727 : 0.826);
+    ctx.lineWidth = 0.2 * size;
+    ctx.strokeStyle = "#100e16";
+    ctx.strokeText(word, w / 2, y, w * 0.9);
+    ctx.fillStyle = current % 3 === 2 ? "#ffdf46" : "#fff";
+    ctx.fillText(word, w / 2, y, w * 0.9);
+    return;
+  }
   const size = Math.round(Math.min(w * 0.067, h * 0.071));
   ctx.font = "1000 " + size + "px Arial,sans-serif";
   ctx.lineJoin = "round";
@@ -162,15 +185,24 @@ function draw(t) {
   const level = voice?.level(time);
   ctx.save();
 
-  if (mode === "solid") {
+  if (mode !== "flat") {
     try {
       solid ??= engine();
-      solid(ctx, s, story.cast, local, u, level, playing && !exporting);
+      solid(
+        ctx,
+        s,
+        story.cast,
+        local,
+        u,
+        level,
+        playing && !exporting,
+        mode === "roblox" ? town : null,
+      );
     } catch (e) {
       ctx.restore();
       console.warn(e);
       setMode("flat");
-      notify("3D needs WebGL 2. Switched to 2D.");
+      notify("Could not render this scene in WebGL. Switched to 2D.");
       return;
     }
   } else flat(ctx, s, story.cast, local, u, level);
@@ -214,7 +246,7 @@ function draw(t) {
     ctx.fillStyle = haze;
     ctx.fillRect(0, 0, w, h);
   }
-  badge(story.part, w, h);
+  if (mode !== "roblox") badge(story.part, w, h);
   if (cc) subtitles(s, time);
   if (voice)
     $("syncInfo").textContent =
@@ -230,7 +262,38 @@ function draw(t) {
   $("seek").value = time;
   if (exporting) $("render").querySelector("progress").value = time / duration;
 }
-let observer;
+let observer, townThumb;
+function refreshCards() {
+  observer?.disconnect();
+  const style = mode;
+  observer = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (
+          !entry.isIntersecting ||
+          style !== mode ||
+          !entry.target.isConnected
+        )
+          continue;
+        const canvas = entry.target,
+          shot = shots[canvas.dataset.i],
+          context = canvas.getContext("2d");
+        if (style === "roblox") {
+          try {
+            townThumb ??= engine(true);
+            townThumb(context, shot, story.cast, 0.24, 0.14, 0, false, town);
+          } catch {
+            thumbnail(context, shot, story.cast, 0.1, 0.1);
+          }
+        } else thumbnail(context, shot, story.cast, 0.1, 0.1);
+        observer.unobserve(canvas);
+      }
+    },
+    { root: $("shots"), rootMargin: "60px" },
+  );
+  for (const canvas of $("shots").querySelectorAll("canvas"))
+    observer.observe(canvas);
+}
 function load(data, keepCuts = false) {
   pause();
   story = data;
@@ -262,23 +325,6 @@ function load(data, keepCuts = false) {
   $("count").textContent = shots.length;
   const list = $("shots");
   list.replaceChildren();
-  observer?.disconnect();
-  observer = new IntersectionObserver(
-    (entries) =>
-      entries.forEach((entry) => {
-        if (!entry.isIntersecting) return;
-        const canvas = entry.target;
-        thumbnail(
-          canvas.getContext("2d"),
-          shots[canvas.dataset.i],
-          data.cast,
-          0.1,
-          0.1,
-        );
-        observer.unobserve(canvas);
-      }),
-    { root: list, rootMargin: "120px" },
-  );
   shots.forEach((s, i) => {
     const card = document.createElement("button");
     card.className = "shot";
@@ -291,12 +337,12 @@ function load(data, keepCuts = false) {
     card.onclick = () => jump(s.start);
     card.firstChild.dataset.i = i;
     list.append(card);
-    observer.observe(card.firstChild);
   });
+  refreshCards();
   draw(0);
 }
 function pause() {
-  const refresh = playing && !exporting && mode === "solid";
+  const refresh = playing && !exporting && mode !== "flat";
   playing = false;
   cancelAnimationFrame(frame);
   sound.stop();
@@ -325,12 +371,21 @@ function jump(t) {
   if (resume && time < duration) play();
 }
 function setMode(id) {
+  const changing = (mode === "roblox") !== (id === "roblox");
   mode = id;
-  for (const name of ["flat", "solid"])
+  if (changing) {
+    guide.value = mode === "roblox" ? townPrompt : prompt;
+    refreshCards();
+  }
+  $("tryTown").hidden = id !== "roblox";
+  try {
+    localStorage.setItem("silviaMode", id);
+  } catch {}
+  for (const name of ["flat", "solid", "roblox"])
     $(name).classList.toggle("active", name === id);
   draw(time);
 }
-for (const id of ["flat", "solid"]) $(id).onclick = () => setMode(id);
+for (const id of ["flat", "solid", "roblox"]) $(id).onclick = () => setMode(id);
 $("ratio").onchange = () => {
   const [w, h] = $("ratio").value.split(":").map(Number);
   ctx.canvas.width = w === h ? 1080 : w * 120;
@@ -419,6 +474,14 @@ $("paste").onclick = () => {
 $("restore").onclick = () => {
   editor.value = "const STORY = " + JSON.stringify(sample, null, 2) + ";";
 };
+const townCode = "const STORY = " + JSON.stringify(townStory, null, 2) + ";";
+$("townDemo").onclick = () => {
+  editor.value = townCode;
+};
+$("tryTown").onclick = () => {
+  $("paste").click();
+  $("townDemo").click();
+};
 const shopCode = "const STORY = " + JSON.stringify(shop, null, 2) + ";";
 $("shop").onclick = () => {
   editor.value = shopCode;
@@ -427,6 +490,7 @@ $("apply").onclick = () => {
   try {
     const data = parse(editor.value, story);
     if (editor.value === shopCode) setMode("solid");
+    if (data.style === "roblox" && mode !== "roblox") setMode("roblox");
     load(data);
     editor.value = "const STORY = " + JSON.stringify(data, null, 2) + ";";
     try {
@@ -616,3 +680,8 @@ try {
   editor.value = localStorage.silvia;
 } catch {}
 load(parse(JSON.stringify(initial)));
+
+try {
+  const saved = localStorage.getItem("silviaMode");
+  if (["roblox", "solid"].includes(saved)) setMode(saved);
+} catch {}

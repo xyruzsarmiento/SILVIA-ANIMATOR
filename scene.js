@@ -39,7 +39,7 @@ function limb(p, color, a, b, r) {
   );
   m.quaternion.setFromUnitVectors(new V(0, 1, 0), delta.normalize());
 }
-function prop(parent, id, x, y, z, size = 1) {
+export function prop(parent, id, x, y, z, size = 1) {
   const p = group(parent, x, y, z);
   p.scale.setScalar(size);
   switch (id) {
@@ -152,7 +152,7 @@ const rainPaint = new T.MeshBasicMaterial({
   depthWrite: false,
 });
 const droplet = new T.Object3D();
-function rain(scene) {
+export function rain(scene) {
   const drops = new T.InstancedMesh(cube, rainPaint, 620);
   drops.frustumCulled = false;
   scene.add(drops);
@@ -302,7 +302,7 @@ function alley(scene) {
     );
 }
 
-function room(scene, s) {
+export function room(scene, s) {
   const night = s.light === "gabi",
     inside = ["bahay", "kusina"].includes(s.set);
   scene.background = new T.Color(
@@ -958,13 +958,13 @@ export function camera(s, u, actors, ratio) {
     tilt: s.cam === "mataas" ? 0.52 : s.cam === "low" ? -0.23 : 0.055,
   };
 }
-export function engine() {
+export function engine(thumbnail = false) {
   const renderer = new T.WebGLRenderer({ antialias: true, alpha: false });
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = !thumbnail;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   const cam = new T.PerspectiveCamera(34, 1, 0.03, 70);
-  let scene, actors, last;
-  return (ctx, s, cast, t, u, level, preview = false) => {
+  let scene, actors, last, activeStyle;
+  return (ctx, s, cast, t, u, level, preview = false, style = null) => {
     const { width: w, height: h } = ctx.canvas;
     const scale = preview ? 0.5 : 1;
     if (
@@ -972,43 +972,51 @@ export function engine() {
       renderer.domElement.height !== h * scale
     )
       renderer.setSize(w * scale, h * scale, false);
-    if (last !== s) {
+    if (last !== s || style !== activeStyle) {
       scene?.traverse((o) => {
         if (o.isInstancedMesh) o.dispose();
         if (o.shadow) o.shadow.dispose();
       });
       scene = new T.Scene();
-      room(scene, s);
+      (style?.world ?? room)(scene, s);
       scene.traverse((o) => {
         if (o.isMesh && !o.material.transparent) o.receiveShadow = true;
       });
-      actors = s.chars.map((c) => actor(scene, c, cast[c.id], s));
+      actors = s.chars.map((c) =>
+        (style?.actor ?? actor)(scene, c, cast[c.id], s),
+      );
+      activeStyle = style;
       last = s;
     }
     scene.userData.weather?.(t);
     actors.forEach((a) => a.tick(t, u, level));
-    const view = camera(s, u * u * (3 - 2 * u), actors, w / h);
-    if (["close", "mukha", "tagilid"].includes(s.cam)) {
-      const subject =
-        s.chars.find((c) => c.id === (s.on || s.talk)) || s.chars[0];
-      const scale = subject && traits(cast[subject.id]).kid ? 0.74 : 1;
-      view.w *= scale * (s.cam === "mukha" ? 0.89 : 1);
-      view.y += 0.013 * Math.sin(t * 1.8);
-      if (s.move !== "still") view.angle += 0.105 * (u - 0.5);
+    if (style) style.frame(cam, s, actors, w / h, t, u);
+    else {
+      cam.fov = 34;
+      const view = camera(s, u * u * (3 - 2 * u), actors, w / h);
+      if (["close", "mukha", "tagilid"].includes(s.cam)) {
+        const subject =
+          s.chars.find((c) => c.id === (s.on || s.talk)) || s.chars[0];
+        const scale = subject && traits(cast[subject.id]).kid ? 0.74 : 1;
+        view.w *= scale * (s.cam === "mukha" ? 0.89 : 1);
+        view.y += 0.013 * Math.sin(t * 1.8);
+        if (s.move !== "still") view.angle += 0.105 * (u - 0.5);
+      }
+      if (s.set === "tindahan" && s.cam !== "kamay") view.y += 0.07;
+      if (s.cam === "two" || s.cam === "grupo") view.w *= 1.055;
+      cam.aspect = w / h;
+      cam.updateProjectionMatrix();
+      const distance =
+        view.w / (2 * cam.aspect * Math.tan((cam.fov * Math.PI) / 360));
+      const z = s.cam === "kamay" ? 0.6 : 0;
+      cam.position.set(
+        view.x + distance * Math.sin(view.angle) * Math.cos(view.tilt),
+        view.y + distance * Math.sin(view.tilt),
+        z + distance * Math.cos(view.angle) * Math.cos(view.tilt),
+      );
+      cam.lookAt(view.x, view.y, z);
     }
-    if (s.set === "tindahan" && s.cam !== "kamay") view.y += 0.07;
-    if (s.cam === "two" || s.cam === "grupo") view.w *= 1.055;
-    cam.aspect = w / h;
-    cam.updateProjectionMatrix();
-    const distance =
-      view.w / (2 * cam.aspect * Math.tan((cam.fov * Math.PI) / 360));
-    const z = s.cam === "kamay" ? 0.6 : 0;
-    cam.position.set(
-      view.x + distance * Math.sin(view.angle) * Math.cos(view.tilt),
-      view.y + distance * Math.sin(view.tilt),
-      z + distance * Math.cos(view.angle) * Math.cos(view.tilt),
-    );
-    cam.lookAt(view.x, view.y, z);
+    scene.userData.dome?.position.copy(cam.position);
     renderer.render(scene, cam);
     ctx.drawImage(renderer.domElement, 0, 0, w, h);
   };

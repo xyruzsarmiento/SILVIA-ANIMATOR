@@ -15,6 +15,18 @@ Install Node.js 22.12+ and run `npm ci`, then `npm run dev`. Use `npm test` for 
 5. Preview the cuts. For a correction, select the shot under **Voice synced**, seek to the beginning of its line and click **Set start here**. The editor locks that cut and refits surrounding shots. **Reset timing**, replacing the voice or applying a story clears manual corrections.
 6. Choose **Export video**. Select **30 FPS** (default) or **60 FPS** for both 2D and 3D. Supported browsers render every frame into an MP4 and mix the audio offline. At 60 FPS the animation runs at the same speed with twice as many samples. Allow more time and memory for longer exports. This can take longer than playback. The fallback records in real time using MP4 or WebM and can drop frames on slow devices. Keep the tab active during recording. Export respects mute, track volumes and the captions button.
 
+## Roblox mode
+
+Select **Roblox** next to 2D and 3D to render your current story with original block-style avatars, a town camera and one-word captions. Switching modes preserves the current story, position and voice timing. The last selected mode is remembered locally. Use **Claude prompt** while Roblox is selected to generate a compatible story.
+
+Choose **Try “In This Town” story** and **Use story** to load the 11-shot example. This replaces the current script. Remove any unrelated voice track first. The mode uses WebGL 2 and renders locally, without a Roblox account or a game connection.
+
+- Set `style:'roblox'` on a STORY to select the mode when applying a script.
+- Use `set:'town'`, `set:'sky'` or `set:'snow'` for the clock-tower street, floating bridges or snowy village. Existing locations also work. Choose `light:'gabi'` and `ulan:true` for a rainy night.
+- Try `cam:'aerial', move:'fly', chars:[]` to open a story, then `cam:'follow'` with a walking character, `cam:'overhead'` for a top view or `move:'orbit'` for an arc.
+- Customize the cast with hex colors for `skin`, `hair`, `shirt` and `pants`, plus `backpack:true`, `glasses:true` or `hat:'beanie'`. A character can use `pose:'gasp'`, `pose:'jump'`, `pose:'lookUp'` or `back:true` within a shot.
+- Voice sync, caption toggle, aspect ratio and 30/60 FPS export work as in the other modes.
+
 ## 3D scenes
 
 Use `set: 'tindahan'` for the sari-sari store, `base: 'tindera'` for the vendor or `base: 'rider'` for the helmeted rider. Use `ulan: true` with outdoor locations such as `set: 'eskinita'` to add rain and ripples. Set `light: 'gabi'` for the night palette. Use the **3D** switch to see these details. Interactive playback renders at half resolution for responsiveness. Paused frames and exports use the selected output dimensions.

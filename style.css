@@ -498,3 +498,42 @@ progress {
 .fps select {
   min-width: 124px;
 }
+#tryTown {
+  margin: 0 20px 12px;
+  background: #302743;
+  border: 1px solid #5d488b;
+  color: #d9c7ff;
+}
+#tryTown:hover {
+  background: #483767;
+}
+#toolbar {
+  grid-template-columns: auto 1fr auto;
+}
+.ratio {
+  justify-self: center;
+}
+@media (max-width: 470px) {
+  #toolbar {
+    gap: 3px;
+    padding: 0 6px;
+  }
+  #toolbar .switch button {
+    padding: 0 6px;
+    gap: 4px;
+  }
+  #toolbar .switch svg,
+  .ratio svg {
+    display: none;
+  }
+  #toolbar .ratio {
+    padding: 2px 4px;
+  }
+  #toolbar .tools button {
+    padding: 0 5px;
+  }
+  #editor .row button {
+    font-size: 12px;
+    padding: 0 8px;
+  }
+}
