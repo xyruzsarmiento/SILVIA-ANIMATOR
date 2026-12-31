@@ -486,3 +486,15 @@ progress {
 #timing b {
   color: #cdbbff;
 }
+.fps {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #18181e;
+}
+.fps select {
+  min-width: 124px;
+}

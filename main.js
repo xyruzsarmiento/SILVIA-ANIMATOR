@@ -1,3 +1,4 @@
+import shop from "./shop.js";
 import {
   createIcons,
   Download,
@@ -164,7 +165,7 @@ function draw(t) {
   if (mode === "solid") {
     try {
       solid ??= engine();
-      solid(ctx, s, story.cast, local, u, level);
+      solid(ctx, s, story.cast, local, u, level, playing && !exporting);
     } catch (e) {
       ctx.restore();
       console.warn(e);
@@ -295,10 +296,12 @@ function load(data, keepCuts = false) {
   draw(0);
 }
 function pause() {
+  const refresh = playing && !exporting && mode === "solid";
   playing = false;
   cancelAnimationFrame(frame);
   sound.stop();
   icon("play", "play");
+  if (refresh) draw(time);
 }
 function play() {
   if (time >= duration) draw(0);
@@ -416,9 +419,14 @@ $("paste").onclick = () => {
 $("restore").onclick = () => {
   editor.value = "const STORY = " + JSON.stringify(sample, null, 2) + ";";
 };
+const shopCode = "const STORY = " + JSON.stringify(shop, null, 2) + ";";
+$("shop").onclick = () => {
+  editor.value = shopCode;
+};
 $("apply").onclick = () => {
   try {
     const data = parse(editor.value, story);
+    if (editor.value === shopCode) setMode("solid");
     load(data);
     editor.value = "const STORY = " + JSON.stringify(data, null, 2) + ";";
     try {
@@ -459,30 +467,45 @@ const ext = mime?.includes("mp4") ? "mp4" : "webm";
 $("export").onclick = async () => {
   pause();
   document.exitFullscreen?.().catch(() => {});
+  $("render").showModal();
+  await checkFormat();
+};
+const fps = $("fps");
+fps.onchange = checkFormat;
+let check = 0;
+async function checkFormat() {
+  const version = ++check,
+    rate = Number(fps.value);
+  fps.disabled = false;
   $("start").disabled = true;
   $("details").textContent = "Checking export formats…";
   $("render").querySelector("progress").value = 0;
-  $("render").showModal();
-  codec = null;
+  let result = null;
   try {
     encoder = await import("./export.js");
-    codec = await encoder.codecs(ctx.canvas);
+    result = await encoder.codecs(ctx.canvas, rate);
   } catch (e) {
     console.warn(e);
   }
+  if (version !== check) return;
+  codec = result;
   $("details").textContent =
     codec || mime
       ? [
-          codec ? "MP4 · 30 fps" : ext.toUpperCase(),
+          codec
+            ? "MP4 · " + rate + " FPS"
+            : ext.toUpperCase() + " · up to " + rate + " FPS",
           ctx.canvas.width + " × " + ctx.canvas.height,
           clock(Math.round(duration)),
         ].join("  ·  ") +
         (codec
-          ? " · Frame-by-frame export with your current subtitle and audio settings."
-          : " · Real-time recording. Keep this tab active. Audio follows your mute setting.")
+          ? rate === 60
+            ? " · Smoother motion. Rendering takes longer and files are larger."
+            : " · Frame-by-frame export with your current subtitle and audio settings."
+          : " · Real-time recording may drop frames. Keep this tab active. Audio follows your mute setting.")
       : "Video recording is unavailable in this browser.";
   $("start").disabled = !(codec || mime);
-};
+}
 function cancel() {
   if (exporting) {
     exporting = false;
@@ -497,6 +520,7 @@ function cancel() {
 }
 $("cancel").onclick = $("render").oncancel = cancel;
 $("start").onclick = async () => {
+  fps.disabled = true;
   if (codec) {
     const controller = new AbortController();
     job = controller;
@@ -523,6 +547,7 @@ $("start").onclick = async () => {
     } catch (err) {
       if (controller.signal.aborted) return;
       console.warn(err);
+      fps.disabled = false;
       codec = null;
       $("details").textContent = mime
         ? "Frame encoding failed. Start again to record in real time (" +
@@ -542,11 +567,11 @@ $("start").onclick = async () => {
 
   const chunks = [];
   try {
-    const stream = ctx.canvas.captureStream(30);
+    const stream = ctx.canvas.captureStream(Number(fps.value));
     stream.addTrack(sound.init().getAudioTracks()[0]);
     recorder = new MediaRecorder(stream, {
       mimeType: mime,
-      videoBitsPerSecond: 12000000,
+      videoBitsPerSecond: fps.value === "60" ? 18000000 : 12000000,
     });
     recorder.ondataavailable = (e) => {
       if (e.data.size) chunks.push(e.data);
@@ -570,8 +595,8 @@ $("start").onclick = async () => {
     };
     $("start").disabled = true;
     restoreTime = time;
-    draw(0);
     exporting = true;
+    draw(0);
     recorder.start(1000);
     play();
   } catch (e) {

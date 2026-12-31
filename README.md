@@ -9,11 +9,15 @@ Install Node.js 22.12+ and run `npm ci`, then `npm run dev`. Use `npm test` for 
 ## Create a short
 
 1. Open **Claude prompt**. Replace [YOUR IDEA] and send the copied text to Claude. This app requires no Claude key.
-2. Open **Paste story**, replace the editor contents with Claude’s reply and choose **Use story**. The last applied story is stored locally in this browser. **Load example** puts the sample back in the editor.
+2. Open **Paste story**, replace the editor contents with Claude’s reply and choose **Use story**. The last applied story is stored locally in this browser. **Mang Jose** restores the original sample in the editor. To try the 3D night scene, choose **3D shop demo** and **Use story**.
 3. Preview in the default illustrated 2D style or switch to 3D. The editor renders 1080 × 1920 portrait, 1920 × 1080 landscape or 1080 × 1080 square video. The part badge uses the optional positive integer `part`. Captions are enabled by default. They display short phrases from `cap` or `say`, with the current word highlighted. Use the captions icon for a clean export.
 4. Under **Audio**, upload a voice recording such as an MP3 or WAV. The editor automatically analyzes it in the browser. A separate music track can loop under the narration. Upload custom effects named after their cues, such as `ding.wav`. Audio stays in memory for the current session.
 5. Preview the cuts. For a correction, select the shot under **Voice synced**, seek to the beginning of its line and click **Set start here**. The editor locks that cut and refits surrounding shots. **Reset timing**, replacing the voice or applying a story clears manual corrections.
-6. Choose **Export video**. Supported browsers encode an MP4 at 30 frames per second with a separate offline audio mix. This can take longer than playback. The fallback records in real time using MP4 or WebM and can drop frames on slow devices. Keep the tab active during recording. Export respects mute, track volumes and the captions button.
+6. Choose **Export video**. Select **30 FPS** (default) or **60 FPS** for both 2D and 3D. Supported browsers render every frame into an MP4 and mix the audio offline. At 60 FPS the animation runs at the same speed with twice as many samples. Allow more time and memory for longer exports. This can take longer than playback. The fallback records in real time using MP4 or WebM and can drop frames on slow devices. Keep the tab active during recording. Export respects mute, track volumes and the captions button.
+
+## 3D scenes
+
+Use `set: 'tindahan'` for the sari-sari store, `base: 'tindera'` for the vendor or `base: 'rider'` for the helmeted rider. Use `ulan: true` with outdoor locations such as `set: 'eskinita'` to add rain and ripples. Set `light: 'gabi'` for the night palette. Use the **3D** switch to see these details. Interactive playback renders at half resolution for responsiveness. Paused frames and exports use the selected output dimensions.
 
 ## How voice timing works
 
