@@ -10,10 +10,16 @@ Install Node.js 22.12+ and run `npm ci`, then `npm run dev`. Use `npm test` for 
 
 1. Open **Claude prompt**. Replace [YOUR IDEA] and send the copied text to Claude. This app requires no Claude key.
 2. Open **Paste story**, replace the editor contents with Claude’s reply and choose **Use story**. The last applied story is stored locally in this browser. **Load example** puts the sample back in the editor.
-3. Pick 2D or 3D, choose a frame size, and click a shot to jump. The captions button toggles highlighted subtitles. The space bar toggles playback when the stage or page has focus.
-4. Under **Audio**, upload a voice recording and choose **Sync voice** to stretch the sequence proportionally. Each shot uses its duration in seconds or an estimate from its word count. For precise timing, enter explicit durations in the story. Sync does not transcribe audio. Reapply sync after changing the script.
-5. Upload optional looping music and custom sound files named after cues, such as `ding.wav`. Built-in synthesized effects play when available. Audio stays in memory for this session. Remove or replace it when switching stories.
-6. Choose **Export video** and keep the tab visible. Recording runs at normal speed and includes enabled captions and unmuted audio. Browser MediaRecorder support determines the codecs and container. MP4 is preferred with WebM as a fallback. Performance depends on the device. Try 2D on slower hardware.
+3. Preview in the default illustrated 2D style or switch to 3D. The editor renders 1080 × 1920 portrait, 1920 × 1080 landscape or 1080 × 1080 square video. The part badge uses the optional positive integer `part`. Captions are enabled by default. They display short phrases from `cap` or `say`, with the current word highlighted. Use the captions icon for a clean export.
+4. Under **Audio**, upload a voice recording such as an MP3 or WAV. The editor automatically analyzes it in the browser. A separate music track can loop under the narration. Upload custom effects named after their cues, such as `ding.wav`. Audio stays in memory for the current session.
+5. Preview the cuts. For a correction, select the shot under **Voice synced**, seek to the beginning of its line and click **Set start here**. The editor locks that cut and refits surrounding shots. **Reset timing**, replacing the voice or applying a story clears manual corrections.
+6. Choose **Export video**. Supported browsers encode an MP4 at 30 frames per second with a separate offline audio mix. This can take longer than playback. The fallback records in real time using MP4 or WebM and can drop frames on slow devices. Keep the tab active during recording. Export respects mute, track volumes and the captions button.
+
+## How voice timing works
+
+Use a clean voice track that follows the script in order. Silvia measures speech energy every 20 milliseconds and looks for pauses. It chooses a sequence of cuts using pause length and estimated spoken syllables, then times subtitle words against speech within each shot. The character named by `talk` moves their mouth with the voice envelope. This estimates timing without transcribing the audio or identifying speakers. Background music mixed into the voice file, extra dialogue or long pauses can introduce errors. Use separate audio tracks for best results.
+
+Without a voice track, each shot uses its optional `duration` in seconds or an estimate based on narration length. Adding a voice takes priority over these durations. Applying an edited story automatically realigns the loaded voice.
 
 ## Data format
 

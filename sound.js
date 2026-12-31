@@ -24,6 +24,19 @@ export function schedule(shots, time, speed) {
   init();
   stop();
   const start = audio.currentTime + 0.02;
+  route(audio, mix, active, shots, time, speed, start);
+  return () => time + Math.max(0, audio.currentTime - start) * speed;
+}
+export async function mixdown(shots, duration, muted) {
+  const offline = new OfflineAudioContext(
+    2,
+    Math.ceil(duration * 48000),
+    48000,
+  );
+  if (!muted) route(offline, offline.destination, new Set(), shots, 0, 1, 0);
+  return offline.startRendering();
+}
+function route(audio, mix, active, shots, time, speed, start) {
   function source(node, track, at, level = 1, offset = 0) {
     const gain = audio.createGain();
     node.connect(gain).connect(mix);
@@ -104,7 +117,7 @@ export function tracks(container, pause, sync, notify) {
       Math.round(levels[id] * 100) +
       "%</small></div><button>Remove</button>" +
       (id === "voice"
-        ? '<button class="primary" disabled>Sync voice</button>'
+        ? '<button class="primary" disabled>Reset timing</button>'
         : "");
     const [input, volume] = article.querySelectorAll("input"),
       [remove, fit] = article.querySelectorAll("button");
@@ -113,7 +126,9 @@ export function tracks(container, pause, sync, notify) {
       levels[id] = volume.value / 100;
       article.querySelector("small").textContent = volume.value + "%";
     };
+    let version = 0;
     input.onchange = async () => {
+      const mine = ++version;
       pause();
       init();
       try {
@@ -123,20 +138,22 @@ export function tracks(container, pause, sync, notify) {
             await audio.decodeAudioData(await file.arrayBuffer()),
           ]),
         );
-        if (!entries.length) return;
+        if (mine !== version || !entries.length) return;
         files[id] = Object.fromEntries(entries);
         if (fit) {
           fit.disabled = false;
-          sync(null);
+          sync(files.voice.main);
         }
-        notify(title + " loaded");
+        notify(fit ? "Voice synced to shots and subtitles" : title + " loaded");
       } catch {
+        if (mine !== version) return;
         remove.click();
         notify("Could not decode audio. Try WAV or MP3.");
       }
     };
     remove.onclick = () => {
       pause();
+      version++;
       input.value = "";
       files[id] = {};
       if (fit) {
@@ -146,8 +163,8 @@ export function tracks(container, pause, sync, notify) {
     };
     if (fit)
       fit.onclick = () => {
-        sync(files.voice.main.duration);
-        notify("Shots fitted to voice duration");
+        sync(files.voice.main);
+        notify("Automatic timing restored");
       };
     container.append(article);
   }

@@ -19,7 +19,9 @@ import {
 } from "lucide";
 import sample from "./example.js";
 import { parse, timeline, prompt } from "./story.js";
-import { engine, illustration } from "./scene.js";
+import { illustration } from "./cartoon.js";
+import { analyze, align, cueWords } from "./timing.js";
+import { engine } from "./scene.js";
 import * as sound from "./sound.js";
 const $ = (id) => document.getElementById(id);
 const icons = () =>
@@ -51,7 +53,7 @@ const ctx = document.querySelector("canvas").getContext("2d", { alpha: false });
 const flat = illustration(),
   thumbnail = illustration();
 let solid,
-  mode = "solid",
+  mode = "flat",
   story,
   shots,
   duration,
@@ -72,46 +74,67 @@ function notify(message) {
   clearTimeout(notify.timer);
   notify.timer = setTimeout(() => ($("toast").hidden = true), 3300);
 }
-function subtitles(text, u) {
+let voice = null,
+  anchors = {};
+function subtitles(s, time) {
   const { width: w, height: h } = ctx.canvas;
-  const words = text.trim().split(/\s+/);
-  const size = Math.round(Math.min(w * 0.069, h * 0.061));
-  ctx.font = "800 " + size + "px Arial,sans-serif";
-  const space = ctx.measureText(" ").width;
-  const lines = [];
-  let total = 0;
-  words.forEach((word, i) => {
-    const width = ctx.measureText(word).width;
-    if (!i || total + width > w * 0.84) {
-      lines.push([]);
-      total = 0;
-    }
-    lines.at(-1).push({ word, width, i });
-    total += width + space;
-  });
-  const current = Math.min(words.length - 1, Math.floor(u * words.length));
-  const start =
-    Math.floor(
-      lines.findIndex((line) => line.some((token) => token.i === current)) / 2,
-    ) * 2;
-  const visible = lines.slice(start, start + 2);
-  const y = h * 0.83 - (visible.length - 1) * size * 0.65;
-  ctx.textBaseline = "middle";
-  ctx.shadowColor = "#130d16";
-  ctx.shadowBlur = size * 0.13;
-  ctx.shadowOffsetY = 3;
+  const current = s.cues.findLastIndex((c) => c.time <= time + 0.045);
+  if (current < 0) return;
+  const size = Math.round(Math.min(w * 0.067, h * 0.071));
+  ctx.font = "1000 " + size + "px Arial,sans-serif";
   ctx.lineJoin = "round";
-  ctx.lineWidth = size * 0.145;
-  ctx.strokeStyle = "#211922";
-  visible.forEach((line, j) => {
-    let x = (w - line.reduce((n, a) => n + a.width + space, -space)) / 2;
-    for (const a of line) {
-      ctx.strokeText(a.word, x, y + j * size * 1.21, w * 0.88);
-      ctx.fillStyle = a.i === current ? "#ffdf68" : "white";
-      ctx.fillText(a.word, x, y + j * size * 1.21, w * 0.88);
-      x += a.width + space;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  let group = [],
+    width = 0;
+  const space = ctx.measureText(" ").width;
+  for (const [i, c] of s.cues.entries()) {
+    const measure = ctx.measureText(c.word).width;
+    if (
+      group.length &&
+      (group.length === 4 ||
+        width + space + measure > w * 0.88 ||
+        /[.!?,]$/.test(group.at(-1).word))
+    ) {
+      if (i > current) break;
+      group = [];
+      width = 0;
     }
-  });
+    if (group.length) width += space;
+    group.push({ ...c, i, measure });
+    width += measure;
+  }
+  let x = (w - width) / 2;
+  const y = h * (w < h ? 0.714 : 0.84);
+  ctx.strokeStyle = "#180f16";
+  ctx.lineWidth = size * 0.21;
+  for (const c of group) {
+    const center = group.length === 1 ? w / 2 : x + c.measure / 2;
+    ctx.strokeText(c.word, center, y, w * 0.9);
+    ctx.fillStyle = c.i === current ? "#ffdf6b" : "white";
+    ctx.fillText(c.word, center, y, w * 0.9);
+    x += c.measure + space;
+  }
+}
+function badge(part, w, h) {
+  if (!Number.isInteger(part) || part < 1 || part > 999) return;
+  const size = Math.min(w * 0.046, h * 0.047);
+  ctx.font = "900 " + size + "px Arial";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const y = h * 0.117;
+  ctx.fillStyle = "#c01332";
+  ctx.beginPath();
+  ctx.roundRect(
+    w / 2 - size * 2.64,
+    y - size * 0.76,
+    size * 5.28,
+    size * 1.52,
+    size,
+  );
+  ctx.fill();
+  ctx.fillStyle = "white";
+  ctx.fillText("PART " + part, w / 2, y + size * 0.04, size * 4.6);
 }
 function draw(t) {
   time = Math.min(duration, Math.max(0, t));
@@ -135,24 +158,33 @@ function draw(t) {
     local = time - s.start,
     u = local / s.len,
     { width: w, height: h } = ctx.canvas;
+  const level = voice?.level(time);
+  ctx.save();
+
   if (mode === "solid") {
     try {
       solid ??= engine();
-      solid(ctx, s, story.cast, local, u);
+      solid(ctx, s, story.cast, local, u, level);
     } catch (e) {
+      ctx.restore();
       console.warn(e);
       setMode("flat");
       notify("3D needs WebGL 2. Switched to 2D.");
       return;
     }
-  } else flat(ctx, s, story.cast, local, u);
+  } else flat(ctx, s, story.cast, local, u, level);
+  if (s.alaala) {
+    ctx.filter = "grayscale(82%) sepia(33%) contrast(91%)";
+    ctx.drawImage(ctx.canvas, 0, 0);
+  }
+  ctx.restore();
   ctx.save();
   if (s.alaala) {
-    ctx.fillStyle = "#f4ad5b30";
+    ctx.fillStyle = "#fff5d913";
     ctx.fillRect(0, 0, w, h);
   }
   if (s.light === "gabi") {
-    ctx.fillStyle = "#17154b40";
+    ctx.fillStyle = "#17154b22";
     ctx.fillRect(0, 0, w, h);
   }
   const shade = ctx.createLinearGradient(0, h * 0.59, 0, h);
@@ -167,21 +199,63 @@ function draw(t) {
     ctx.fillStyle = "#ffe069";
     ctx.fillText("?", w * 0.71, h * 0.28 + Math.sin(local * 6) * 9);
   }
-  if (cc) subtitles(s.cap ?? s.say, u);
+  if (s.alaala) {
+    const haze = ctx.createRadialGradient(
+      w / 2,
+      h * 0.45,
+      w * 0.28,
+      w / 2,
+      h * 0.45,
+      Math.max(w, h) * 0.62,
+    );
+    haze.addColorStop(0, "transparent");
+    haze.addColorStop(1, "#ffebc2c4");
+    ctx.fillStyle = haze;
+    ctx.fillRect(0, 0, w, h);
+  }
+  badge(story.part, w, h);
+  if (cc) subtitles(s, time);
+  if (voice)
+    $("syncInfo").textContent =
+      "Shot " +
+      (index + 1) +
+      " · " +
+      time.toFixed(2) +
+      "s of " +
+      duration.toFixed(2) +
+      "s";
   ctx.restore();
   $("elapsed").textContent = clock(time);
   $("seek").value = time;
   if (exporting) $("render").querySelector("progress").value = time / duration;
 }
 let observer;
-function load(data, seconds) {
+function load(data, keepCuts = false) {
   pause();
   story = data;
-  shots = timeline(data, seconds);
+  if (!keepCuts) anchors = {};
+  shots = voice
+    ? align(data.shots, voice, anchors)
+    : timeline(data).map((s) => ({ ...s, cues: cueWords(s, s.start, s.len) }));
+  $("timing").hidden = !voice;
+  $("cut").replaceChildren();
+  for (let i = 1; i < shots.length; i++)
+    $("cut").add(
+      new Option(
+        (anchors[i] ? "✓ " : "") +
+          pad(i + 1) +
+          " · " +
+          shots[i].start.toFixed(2) +
+          "s — " +
+          shots[i].say.slice(0, 30),
+        i,
+      ),
+    );
+  $("mark").disabled = shots.length < 2;
   index = -1;
   duration = shots.at(-1).start + shots.at(-1).len;
   $("seek").max = duration;
-  $("end").textContent = clock(duration);
+  $("end").textContent = clock(Math.round(duration));
   $("project").textContent =
     typeof data.kuwento === "string" ? data.kuwento : "Untitled story";
   $("count").textContent = shots.length;
@@ -231,11 +305,9 @@ function play() {
   playing = true;
   icon("play", "pause");
   const speed = exporting ? 1 : +$("speed").value;
-  sound.schedule(shots, time, speed);
-  const origin = performance.now(),
-    from = time;
-  function tick(now) {
-    draw(from + ((now - origin) * speed) / 1000);
+  const readTime = sound.schedule(shots, time, speed);
+  function tick() {
+    draw(readTime());
     if (time >= duration) {
       pause();
       if (exporting) recorder.stop();
@@ -258,8 +330,8 @@ function setMode(id) {
 for (const id of ["flat", "solid"]) $(id).onclick = () => setMode(id);
 $("ratio").onchange = () => {
   const [w, h] = $("ratio").value.split(":").map(Number);
-  ctx.canvas.width = w === h ? 1080 : w * 80;
-  ctx.canvas.height = w === h ? 1080 : h * 80;
+  ctx.canvas.width = w === h ? 1080 : w * 120;
+  ctx.canvas.height = w === h ? 1080 : h * 120;
   ctx.canvas.style.setProperty("--ratio", w / h);
   draw(time);
 };
@@ -302,7 +374,36 @@ for (const id of ["storyTab", "audioTab"])
     $("board").hidden = !board;
     $("audio").hidden = board;
   };
-sound.tracks($("tracks"), pause, (n) => load(story, n), notify);
+sound.tracks(
+  $("tracks"),
+  pause,
+  (buffer) => {
+    voice = buffer ? analyze(buffer) : null;
+    load(story);
+  },
+  notify,
+);
+$("cut").onchange = () => {
+  pause();
+  draw(shots[+$("cut").value].start);
+};
+$("mark").onclick = () => {
+  const i = +$("cut").value,
+    at = Math.round(time * 50) / 50;
+  const locked = [0, ...Object.keys(anchors).map(Number), shots.length];
+  const left = Math.max(...locked.filter((j) => j < i)),
+    right = Math.min(...locked.filter((j) => j > i));
+  if (
+    at - (anchors[left] ?? 0) < 0.08 * (i - left) ||
+    (anchors[right] ?? duration) - at < 0.08 * (right - i)
+  )
+    return notify("Choose a time between locked cuts.");
+  anchors[i] = at;
+  load(story, true);
+  $("cut").value = i;
+  draw(at);
+  notify("Cut saved for this recording");
+};
 const editor = $("editor").querySelector("textarea"),
   guide = $("guide").querySelector("textarea");
 guide.value = prompt;
@@ -348,45 +449,104 @@ document
   .querySelectorAll("[data-close]")
   .forEach((b) => (b.onclick = () => b.closest("dialog").close()));
 const mime = [
-  "video/mp4;codecs=avc1.42E01F,mp4a.40.2",
+  "video/mp4;codecs=avc1.42E028,mp4a.40.2",
   "video/mp4",
   "video/webm;codecs=vp8,opus",
   "video/webm",
 ].find((m) => window.MediaRecorder?.isTypeSupported(m));
+let codec, job, encoder;
 const ext = mime?.includes("mp4") ? "mp4" : "webm";
-$("export").onclick = () => {
+$("export").onclick = async () => {
   pause();
   document.exitFullscreen?.().catch(() => {});
-  $("details").textContent = mime
-    ? [
-        ext.toUpperCase(),
-        ctx.canvas.width + " × " + ctx.canvas.height,
-        clock(duration),
-      ].join("  ·  ") +
-      " — Records in real time. Keep this tab active. Audio follows your mute setting."
-    : "Video recording is unavailable in this browser.";
-  $("start").disabled = !mime;
+  $("start").disabled = true;
+  $("details").textContent = "Checking export formats…";
   $("render").querySelector("progress").value = 0;
   $("render").showModal();
+  codec = null;
+  try {
+    encoder = await import("./export.js");
+    codec = await encoder.codecs(ctx.canvas);
+  } catch (e) {
+    console.warn(e);
+  }
+  $("details").textContent =
+    codec || mime
+      ? [
+          codec ? "MP4 · 30 fps" : ext.toUpperCase(),
+          ctx.canvas.width + " × " + ctx.canvas.height,
+          clock(Math.round(duration)),
+        ].join("  ·  ") +
+        (codec
+          ? " · Frame-by-frame export with your current subtitle and audio settings."
+          : " · Real-time recording. Keep this tab active. Audio follows your mute setting.")
+      : "Video recording is unavailable in this browser.";
+  $("start").disabled = !(codec || mime);
 };
 function cancel() {
   if (exporting) {
     exporting = false;
     pause();
-    if (recorder.state !== "inactive") recorder.stop();
+    if (job) {
+      job.abort();
+      job = null;
+    } else if (recorder && recorder.state !== "inactive") recorder.stop();
     draw(restoreTime);
   }
   $("render").close();
 }
 $("cancel").onclick = $("render").oncancel = cancel;
-$("start").onclick = () => {
+$("start").onclick = async () => {
+  if (codec) {
+    const controller = new AbortController();
+    job = controller;
+    restoreTime = time;
+    exporting = true;
+    $("start").disabled = true;
+    try {
+      const movie = await encoder.encode(
+        ctx.canvas,
+        codec,
+        draw,
+        shots,
+        duration,
+        muted,
+        controller.signal,
+      );
+      controller.signal.throwIfAborted();
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(movie);
+      link.download = "Silvia-" + Date.now() + ".mp4";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+      $("render").close();
+    } catch (err) {
+      if (controller.signal.aborted) return;
+      console.warn(err);
+      codec = null;
+      $("details").textContent = mime
+        ? "Frame encoding failed. Start again to record in real time (" +
+          ext.toUpperCase() +
+          "). Keep this tab active."
+        : "Encoding failed in this browser.";
+      $("start").disabled = !mime;
+    } finally {
+      if (job === controller) {
+        job = null;
+        exporting = false;
+        draw(restoreTime);
+      }
+    }
+    return;
+  }
+
   const chunks = [];
   try {
     const stream = ctx.canvas.captureStream(30);
     stream.addTrack(sound.init().getAudioTracks()[0]);
     recorder = new MediaRecorder(stream, {
       mimeType: mime,
-      videoBitsPerSecond: 6000000,
+      videoBitsPerSecond: 12000000,
     });
     recorder.ondataavailable = (e) => {
       if (e.data.size) chunks.push(e.data);
@@ -420,7 +580,7 @@ $("start").onclick = () => {
   }
 };
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden && exporting) {
+  if (document.hidden && exporting && !job) {
     cancel();
     notify("Recording canceled because the tab was hidden");
   }

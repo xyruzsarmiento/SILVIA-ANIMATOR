@@ -149,6 +149,7 @@ function room(scene, s) {
   if (s.ilaw) add(scene, new T.PointLight("#ffb449", 7), 1, 2.7, 1);
   box(scene, inside ? "#d89256" : "#817875", 0, -0.1, 0, 40, 0.19, 40);
   if (inside) {
+    box(scene, wood, -1.2, 3.74, -1.63, 2.92, 0.085, 0.1);
     box(
       scene,
       s.set === "kusina" ? "#83b4a3" : "#f4b97d",
@@ -308,18 +309,51 @@ function actor(scene, c, def, s) {
     ball(body, cream, 0, 1.23 - i * 0.14, 0.307, 0.027, 0.027, 0.016);
   ball(head, skin, 0, 0, 0, 0.565, 0.574, 0.512);
   ball(head, hair, 0, 0.205, -0.115, 0.586, 0.469, 0.492);
+  if (old) {
+    ball(head, "#d9953a", 0, 0.56, -0.04, 0.59, 0.38, 0.55);
+    ball(head, "#be3935", 0, 0.52, -0.03, 0.606, 0.159, 0.563);
+    ball(head, "#f7c667", 0, 0.445, 0, 0.815, 0.064, 0.74);
+  } else if (kid && !girl) {
+    ball(head, "#437e68", 0, 0.4, -0.02, 0.613, 0.37, 0.57);
+    ball(head, "#6caa79", 0, 0.36, 0.47, 0.49, 0.052, 0.34);
+    ball(head, cream, 0, 0.56, 0.493, 0.089, 0.089, 0.04);
+  }
+  if (!kid && !girl && !old) {
+    box(body, "#b4363a", 0, 1.12, 0.32, 0.08, 0.39, 0.033);
+    for (const a of [-1, 1])
+      box(
+        body,
+        white,
+        a * 0.087,
+        1.296,
+        0.281,
+        0.153,
+        0.102,
+        0.046,
+      ).rotation.z = a * 0.56;
+  }
+  if (girl)
+    for (let i = 0; i < 4; i++)
+      for (let j = -2; j <= 2; j++) {
+        const x = j * 0.12,
+          y = 0.858 + 0.128 * i;
+        const z =
+          0.307 * Math.sqrt(1 - (x / 0.405) ** 2 - ((y - 1.06) / 0.55) ** 2);
+        ball(body, cream, x, y, z, 0.022, 0.022, 0.018);
+      }
   if (girl) ball(head, hair, 0, 0.57, -0.3, 0.278, 0.282, 0.26);
-  for (let i = -3; i <= 3; i++)
-    ball(
-      head,
-      hair,
-      i * 0.14,
-      0.513 - i * i * 0.022,
-      0.167,
-      0.169,
-      0.142,
-      0.201,
-    );
+  if (!old && (!kid || girl))
+    for (let i = -3; i <= 3; i++)
+      ball(
+        head,
+        hair,
+        i * 0.14,
+        0.513 - i * i * 0.022,
+        0.167,
+        0.169,
+        0.142,
+        0.201,
+      );
   if (!old)
     ball(head, hair, -0.18, 0.4, 0.323, 0.35, 0.135, 0.145).rotation.z = 0.27;
   ball(head, old ? "#d57c4a" : skin, 0, -0.075, 0.508, 0.079, 0.069, 0.08);
@@ -332,6 +366,7 @@ function actor(scene, c, def, s) {
     ball(head, hair, a * 0.48, 0.19, 0.11, 0.081, 0.204, 0.093);
     const eye = group(head, a * 0.201, 0.022, 0.477);
     eyes.push(eye);
+    ball(eye, white, 0, 0, -0.024, 0.092, 0.115, 0.045);
     ball(eye, ink, 0, 0, 0, 0.051, 0.078, 0.035);
     ball(eye, white, -0.015, 0.033, 0.031, 0.015, 0.016, 0.009);
     ball(
@@ -432,7 +467,7 @@ function actor(scene, c, def, s) {
   return {
     x,
     height: sleep ? 0.6 : size * (sitting ? 1.48 : 1.94),
-    tick(t, u) {
+    tick(t, u, level) {
       const beat = Math.sin(t * (p === "takbo" ? 14 : 7)),
         gait = walk ? beat * 0.53 : 0;
       root.position.x =
@@ -464,7 +499,7 @@ function actor(scene, c, def, s) {
       );
       mouth.scale.y =
         (f === "shock" || f === "halakhak" ? 0.065 : 0.023) +
-        (s.talk === c.id ? 0.062 * Math.abs(Math.sin(12 * t)) : 0);
+        (s.talk === c.id ? 0.084 * (level ?? Math.abs(Math.sin(12 * t))) : 0);
       legs.forEach(
         (l, i) =>
           (l.rotation.x = sitting
@@ -494,7 +529,7 @@ export function camera(s, u, actors, ratio) {
   const height = target?.height ?? 2;
   const span = Math.max(0, ...actors.map((a) => Math.abs(a.x)));
   const widths = {
-    mukha: 1.65,
+    mukha: 2.02,
     close: 1.99,
     balikat: 2.3,
     kamay: 1.72,
@@ -513,14 +548,15 @@ export function camera(s, u, actors, ratio) {
   if (!single) w = Math.max(w, span * 2 + 1.61);
   if (s.cam === "balikat") w = 2.16;
   let y = single
-    ? height - (s.cam === "kamay" ? 0.67 : s.cam === "mukha" ? 0.15 : 0.28)
+    ? height - (s.cam === "kamay" ? 0.67 : s.cam === "mukha" ? 0.13 : 0.28)
     : s.cam === "tanawin"
       ? 2.4
       : Math.max(0.7, height * 0.69);
   let x = single ? target?.x || 0 : 0;
   if (s.cam === "kamay") x -= 0.27;
   w *=
-    1 + ({ push: -0.09, zoom: -0.14, pull: 0.16, layo: 0.32 }[s.move] || 0) * u;
+    1 +
+    ({ push: -0.09, zoom: -0.105, pull: 0.16, layo: 0.32 }[s.move] || 0) * u;
   x += ({ right: 1, left: -1 }[s.move] || 0) * (u - 0.5) * 0.44;
   y += ({ taas: 1, baba: -1 }[s.move] || 0) * (u - 0.5) * 0.52;
   if (s.cam === "balikat") x *= 0.8;
@@ -538,7 +574,7 @@ export function engine() {
   const renderer = new T.WebGLRenderer({ antialias: true, alpha: false });
   const cam = new T.PerspectiveCamera(34, 1, 0.03, 70);
   let scene, actors, last;
-  return (ctx, s, cast, t, u) => {
+  return (ctx, s, cast, t, u, level) => {
     const { width: w, height: h } = ctx.canvas;
     if (renderer.domElement.width !== w || renderer.domElement.height !== h)
       renderer.setSize(w, h);
@@ -548,8 +584,8 @@ export function engine() {
       actors = s.chars.map((c) => actor(scene, c, cast[c.id], s));
       last = s;
     }
-    actors.forEach((a) => a.tick(t, u));
-    const view = camera(s, u, actors, w / h);
+    actors.forEach((a) => a.tick(t, u, level));
+    const view = camera(s, u * u * (3 - 2 * u), actors, w / h);
     cam.aspect = w / h;
     cam.updateProjectionMatrix();
     const distance =
@@ -563,103 +599,5 @@ export function engine() {
     cam.lookAt(view.x, view.y, z);
     renderer.render(scene, cam);
     ctx.drawImage(renderer.domElement, 0, 0);
-  };
-}
-// Orthographic illustration using the same articulated models as the 3D view.
-export function illustration() {
-  let last, scene, actors;
-  const projection = new T.Matrix4(),
-    matrix = new T.Matrix4();
-  const corners = [];
-  for (const x of [-0.5, 0.5])
-    for (const y of [-0.5, 0.5])
-      for (const z of [-0.5, 0.5]) corners.push(new V(x, y, z));
-  return (ctx, s, cast, t, u) => {
-    if (last !== s) {
-      scene = new T.Scene();
-      room(scene, s);
-      actors = s.chars.map((c) => actor(scene, c, cast[c.id], s));
-      last = s;
-    }
-    actors.forEach((a) => a.tick(t, u));
-    const { width, height } = ctx.canvas;
-    const view = camera(s, u, actors, width / height),
-      scale = width / view.w;
-    ctx.fillStyle = scene.background.getStyle();
-    ctx.fillRect(0, 0, width, height);
-    const horizon =
-      height / 2 +
-      (view.y * Math.cos(view.tilt) - 2 * Math.sin(view.tilt)) * scale;
-    ctx.fillStyle = ["bahay", "kusina"].includes(s.set) ? "#d89256" : "#817875";
-    ctx.fillRect(0, horizon, width, Math.max(0, height - horizon));
-    view.tilt = Math.max(0.045, view.tilt * 0.44);
-    view.angle *= 0.32;
-    scene.updateMatrixWorld();
-    projection
-      .makeRotationX(view.tilt)
-      .multiply(new T.Matrix4().makeRotationY(-view.angle));
-    const layers = [];
-    scene.traverse((o) => {
-      if (!o.isMesh || o.scale.x === 40) return;
-      matrix.multiplyMatrices(projection, o.matrixWorld);
-      const e = matrix.elements,
-        [x, y, z] = e.slice(12, 15);
-      const depth = Math.hypot(e[2], e[6], e[10]);
-      const color = o.material.color.getStyle();
-      if (o.geometry === cube) {
-        const pts = corners.map((v) => v.clone().applyMatrix4(matrix));
-        for (const face of [
-          [0, 1, 3, 2],
-          [4, 5, 7, 6],
-          [0, 1, 5, 4],
-          [2, 3, 7, 6],
-          [0, 2, 6, 4],
-          [1, 3, 7, 5],
-        ]) {
-          const polygon = face.map((i) => pts[i]);
-          layers.push({
-            z: polygon.reduce((n, p) => n + p.z / 4, 0),
-            color,
-            polygon,
-          });
-        }
-      } else {
-        const a = e[0] ** 2 + e[4] ** 2 + e[8] ** 2,
-          b = e[1] ** 2 + e[5] ** 2 + e[9] ** 2,
-          d = e[0] * e[1] + e[4] * e[5] + e[8] * e[9];
-        const diff = Math.hypot(a - b, 2 * d);
-        layers.push({
-          x,
-          y,
-          z: z + depth * (o.geometry === ring ? 0 : 0.79),
-          color,
-          rx: Math.sqrt((a + b + diff) / 2),
-          ry: Math.sqrt(Math.max(0, (a + b - diff) / 2)),
-          angle: Math.atan2(2 * d, a - b) / 2,
-          outline: o.geometry === ring,
-        });
-      }
-    });
-    ctx.save();
-    ctx.translate(width / 2, height / 2);
-    ctx.scale(scale, -scale);
-    const center = new V(view.x, view.y, 0).applyMatrix4(projection);
-    ctx.translate(-center.x, -center.y);
-    for (const l of layers.sort((a, b) => a.z - b.z)) {
-      ctx.beginPath();
-      if (l.polygon) {
-        for (const p of l.polygon) ctx.lineTo(p.x, p.y);
-        ctx.closePath();
-      } else ctx.ellipse(l.x, l.y, l.rx, l.ry, l.angle, 0, Math.PI * 2);
-      if (l.outline) {
-        ctx.lineWidth = 0.022;
-        ctx.strokeStyle = l.color;
-        ctx.stroke();
-      } else {
-        ctx.fillStyle = l.color;
-        ctx.fill();
-      }
-    }
-    ctx.restore();
   };
 }

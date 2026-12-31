@@ -24,10 +24,9 @@
       <section id="studio">
         <div id="toolbar">
           <div class="switch">
-            <button id="flat"><i data-lucide="layers"></i>2D</button
-            ><button id="solid" class="active">
-              <i data-lucide="box"></i>3D
-            </button>
+            <button id="flat" class="active">
+              <i data-lucide="layers"></i>2D</button
+            ><button id="solid"><i data-lucide="box"></i>3D</button>
           </div>
           <label class="ratio"
             ><i data-lucide="rectangle-vertical"></i
@@ -45,7 +44,7 @@
             </button>
           </div>
         </div>
-        <div id="stage"><canvas width="720" height="1280"></canvas></div>
+        <div id="stage"><canvas width="1080" height="1920"></canvas></div>
         <footer>
           <div class="row">
             <small id="elapsed"></small
@@ -101,11 +100,24 @@
         </section>
         <section id="audio" hidden>
           <h2>Audio tracks</h2>
+          <section id="timing" hidden>
+            <b>Voice synced</b>
+            <p id="syncInfo"></p>
+            <label
+              >Shot to adjust
+              <select id="cut"></select
+            ></label>
+            <p>
+              Seek to the start of the selected line, then set its start. Other
+              unlocked cuts will adjust.
+            </p>
+            <button id="mark">Set start here</button>
+          </section>
           <div id="tracks"></div>
           <p>
-            Sync fits all shots to the voice recording, using line length or
-            each shot’s duration. Name custom effects after their cue, like
-            katok.wav.
+            Voice uploads automatically time the script and subtitles using
+            speech and pauses. Use a clean recording that follows the story in
+            order. Name custom effects after their cue, like katok.wav.
           </p>
         </section>
       </aside>

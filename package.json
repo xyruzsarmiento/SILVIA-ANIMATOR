@@ -2,6 +2,7 @@
   "dependencies": {
     "json5": "^2.2.3",
     "lucide": "^1.98.0",
+    "mediabunny": "^1.66.8",
     "three": "^0.180.0",
     "vite": "^7.3.8"
   },
