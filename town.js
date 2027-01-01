@@ -741,7 +741,7 @@ function actor(scene, c, def, s) {
       }
       const speed = p === "takbo" ? 13 : 7;
       const step = Math.sin(t * speed),
-        talk = s.talk === c.id,
+        talk = s.talk === c.id && level !== 0,
         voice = talk ? (level ?? Math.abs(Math.sin(t * 11))) : 0;
       const bounce = walking
         ? 0.097 * Math.abs(step)

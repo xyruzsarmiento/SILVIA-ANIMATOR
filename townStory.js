@@ -41,7 +41,7 @@ export const townStory = {
       set: "town",
       cam: "low",
       move: "push",
-      talk: "mayor",
+      on: "mayor",
       chars: [{ id: "mayor", face: "angry", pose: "point" }],
     },
     {
@@ -122,6 +122,6 @@ const STORY={style:'roblox',kuwento:'Title',cast:{leo:{base:'teen',shirt:'#e6453
 Use only these options:
 set: town (clock tower and shops), sky (floating village and bridges), snow (snowy mountain village), bahay, kusina, tindahan, terminal, eskinita, palengke, simbahan. light: araw, hapon, gabi. Optional ulan:true outdoors. snow has automatic snowfall.
 base: teen, mayor, empleyado, tindera, lolo, batang_lalaki, batang_babae, rider. Optional hair, skin, shirt and pants are hex colors. Optional hat:'beanie', glasses:true, backpack:true.
-cam: aerial (outdoor establishing shot with chars:[]), overhead, follow (walk away from camera), two, grupo, wide, medium, low, close, mukha, tagilid, balikat, kamay. move: fly, orbit, push, pull, zoom, left, right, taas, baba, still. Use on:'id' to focus, talk:'id' for dialogue.
+cam: aerial (outdoor establishing shot with chars:[]), overhead, follow (walk away from camera), two, grupo, wide, medium, low, close, mukha, tagilid, balikat, kamay. move: fly, orbit, push, pull, zoom, left, right, taas, baba, still. Use on:'id' to focus, talk:'id' for dialogue. Omit talk for narration. Put character dialogue in double quotes inside say, with narration outside the quotes. Use separate shots for different speakers.
 For each character: at: left, center, right or a numeric horizontal position. Optional scarf (hex color) with drop:true to drop it. Optional back:true or labas:'kanan' or 'kaliwa'. face: neutral, happy, ngiti, duda, sad, iyak, angry, shock, tulog, kindat. pose: idle, gasp, lookUp, walk, takbo, point, wave, cheer, jump, think, yuko, upo, luhod, tulog, hip, hold, kain, telepono, iyak, palakpak. Optional hold: martilyo, cellphone, pagkain, isda, bayong.
 Each say is a single spoken line. Optional shot fields: duration in seconds, cap for caption text, sfx:'ding', 'whoosh', 'katok' or 'suspense', gamit:[{id:'cake',at:[1,0,0],laki:.7}] with cake, pinto, bus, tindahan, kaldero or sako. No executable code.`;

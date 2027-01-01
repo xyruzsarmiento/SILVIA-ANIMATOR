@@ -1,6 +1,6 @@
 // Keep phrases stable between cue changes, including during frame-by-frame export.
 const layouts = new WeakMap();
-export function phrases(words, mode, measure, limit) {
+export function phrases(words, mode, measure, limit, cues = []) {
   const pages = [];
   let i = 0;
   while (i < words.length) {
@@ -8,6 +8,7 @@ export function phrases(words, mode, measure, limit) {
     const lines = [[]];
     const maxWords = mode === "solid" ? 8 : mode === "flat" ? 3 : 1;
     while (i < words.length && i - start < maxWords) {
+      if (i > start && cues[i]?.breakBefore) break;
       const line = lines.at(-1);
       if (line.length && measure([...line, words[i]].join(" ")) > limit) {
         if (mode !== "solid" || lines.length === 2) break;
@@ -70,6 +71,7 @@ export function subtitles(ctx, cues, time, mode) {
         mode,
         measure,
         limit,
+        cues,
       ),
     };
     layouts.set(cues, layout);

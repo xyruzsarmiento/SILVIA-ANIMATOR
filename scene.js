@@ -841,7 +841,7 @@ function actor(scene, c, def, s) {
       head.rotation.x =
         (p === "yuko" ? 0.32 : sad ? 0.12 : 0) + 0.034 * Math.sin(4 * t);
       head.rotation.z = (f === "duda" ? -0.105 : 0) + 0.03 * Math.sin(2.1 * t);
-      const speaking = s.talk === c.id;
+      const speaking = s.talk === c.id && level !== 0;
       const energy = speaking ? (level ?? Math.abs(Math.sin(12 * t))) : 0;
       const blink = Math.max(
         0,
@@ -875,8 +875,7 @@ function actor(scene, c, def, s) {
           0.027 * blink;
       });
       mouth.scale.y =
-        (f === "shock" || f === "halakhak" ? 0.065 : 0.023) +
-        (s.talk === c.id ? 0.084 * (level ?? Math.abs(Math.sin(12 * t))) : 0);
+        (f === "shock" || f === "halakhak" ? 0.065 : 0.023) + 0.084 * energy;
       tongue.visible = mouth.scale.y > 0.048;
       tongue.position.set(
         0,

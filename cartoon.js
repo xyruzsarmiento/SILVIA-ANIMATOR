@@ -381,7 +381,7 @@ export function illustration() {
           ? facing * 45 * (u - 0.5)
           : 0);
     const size = kid ? 0.77 : 1;
-    const speaking = s.talk === c.id;
+    const speaking = s.talk === c.id && level !== 0;
     const open = speaking ? (level ?? Math.abs(Math.sin(13 * t))) : 0;
     g.save();
     g.translate(x, 0);

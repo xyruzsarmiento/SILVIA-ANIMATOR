@@ -11,7 +11,7 @@ Kahapon, ipinagbili niya ang martilyo. Ngayon, hawak ito ng isang estranghero.|b
 "Sino ka? Bakit nasa iyo ang martilyo ko?"|bahay balikat push|j:duda:point n:ngiti:hold:martilyo||j
 "Ako po si Nilo. Ako po ang tumawag kay Aling Puring."|bahay close push|n:ngiti:telepono:cellphone||n
 "Kuya, ikaw po ba si Lord?" tanong ni Mira.|kusina medium right|m:duda:think||m
-Natawa si Nilo. "Hindi po. Napag-utusan lang siguro."|kusina two left|n:halakhak:tawa m:happy|pop
+Natawa si Nilo. "Hindi po. Napag-utusan lang siguro."|kusina two left|n:halakhak:tawa m:happy|pop|n
 "Wala akong kilalang Nilo," sabi ni Mang Jose.|kusina tagilid push|j:isip:kamot||j
 "Dalawampung taon na po ang nakaraan, sa terminal."|terminal malayo taas|b:sad:upo|whoosh
 Sampung taong gulang noon si Nilo, at walang mauwian.|terminal close push|b:sad

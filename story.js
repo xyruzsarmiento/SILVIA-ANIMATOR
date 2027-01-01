@@ -156,7 +156,7 @@ export const prompt = `Write a Filipino animated short about [YOUR IDEA]. Reply 
 const STORY = {part:1, kuwento:'Title', cast:{jose:{base:'lolo',balat:'kayumanggi',shirt:'#4f7a5a'}}, shots:[
 {say:'Kumusta ka?',set:'bahay',cam:'close',move:'push',talk:'jose',chars:[{id:'jose',at:'center',face:'ngiti',pose:'wave'}]}
 ]};
-Use one short spoken line per shot. Reuse cast IDs. Optional cap overrides subtitles, duration in seconds, talk identifies speaker, on identifies camera subject. Options:
+Use one short spoken line per shot. Reuse cast IDs. Omit talk for narration. Put character dialogue in double quotes inside say, with narration outside the quotes. Use separate shots for different speakers. Optional cap overrides subtitles, duration in seconds, talk identifies speaker, on identifies camera subject. Options:
 base: lolo, batang_babae, tindera, empleyado, rider (3D helmet), batang_lalaki. balat: kayumanggi, mestiza, morena.
 set: bahay, kusina, terminal, eskinita, palengke, simbahan, tindahan (3D sari-sari store). Use ulan:true for 3D outdoor rain. light: araw, gabi, hapon. Optional alaala:true for memories or ilaw:true for warm light.
 cam: mukha, close, medium, two, balikat, tagilid, malayo, mataas, wide, kamay, low, gilid, tanawin, grupo. move: zoom, push, pull, right, left, taas, baba, still, layo.

@@ -27,7 +27,7 @@ import {
 import sample from "./example.js";
 import { parse, parseImport, timeline, prompt } from "./story.js";
 import { illustration } from "./cartoon.js";
-import { analyze, align, cueWords } from "./timing.js";
+import { analyze, align, timeShot, speechLevel } from "./timing.js";
 import { engine } from "./scene.js";
 import * as sound from "./sound.js";
 await Promise.allSettled([
@@ -131,7 +131,7 @@ function draw(t) {
     local = time - s.start,
     u = local / s.len,
     { width: w, height: h } = ctx.canvas;
-  const level = voice?.level(time);
+  const level = speechLevel(s, time, voice);
   ctx.save();
 
   if (mode !== "flat") {
@@ -242,7 +242,7 @@ function load(data, keepCuts = false) {
   if (!keepCuts) anchors = {};
   shots = voice
     ? align(data.shots, voice, anchors)
-    : timeline(data).map((s) => ({ ...s, cues: cueWords(s, s.start, s.len) }));
+    : timeline(data).map((s) => timeShot(s));
   $("timing").hidden = !voice;
   $("cut").replaceChildren();
   for (let i = 1; i < shots.length; i++)

@@ -148,7 +148,7 @@ export function align(shots, voice, anchors = {}) {
   return shots.map((s, i) => {
     const start = times[i],
       len = times[i + 1] - start;
-    return { ...s, start, len, cues: cueWords(s, start, len, voice) };
+    return timeShot({ ...s, start, len }, voice);
   });
 }
 export function cueWords(s, start, len, voice) {
@@ -174,4 +174,100 @@ export function cueWords(s, start, len, voice) {
     used += weights[i];
     return { word, time };
   });
+}
+
+// Dialogue belongs to the script, even when cap uses different words or numbers.
+function speechParts(text) {
+  const parts = [];
+  let end = 0;
+  const quotes = /"[^"]+"|“[^”]+”|‘[^’]+’/gu;
+  for (const match of text.matchAll(quotes)) {
+    const before = text.slice(end, match.index).trim();
+    if (before) parts.push({ say: before, dialogue: false });
+    parts.push({ say: match[0], dialogue: true });
+    end = match.index + match[0].length;
+  }
+  if (!parts.length) return [{ say: text, dialogue: true }];
+  if (text.slice(end).trim())
+    parts.push({ say: text.slice(end), dialogue: false });
+  return parts;
+}
+
+// Prefer a real pause near the predicted change of speaker. Bound each search
+// by the neighboring segments so a pause can never swallow a short reply.
+function speechCuts(parts, start, len, voice) {
+  const weights = parts.map((p) => sum(words(p.say).map(weight)));
+  const total = sum(weights);
+  const a = Math.round(start * fps),
+    b = Math.round((start + len) * fps);
+  const mass = voice?.mass;
+  const active = mass && mass[b] - mass[a] > 0.08 * (b - a);
+  const cuts = [start];
+  let used = 0,
+    cursor = a;
+  for (let i = 1; i < parts.length; i++) {
+    used += weights[i - 1];
+    if (!active) {
+      cuts.push(start + (len * used) / total);
+      continue;
+    }
+    const unit = (mass[b] - mass[a]) / total;
+    const target = mass[a] + unit * used;
+    while (cursor < b && mass[cursor] < target) cursor++;
+    let best = cursor,
+      score = 0;
+    const tolerance = Math.min(
+      0.85 * fps,
+      unit * Math.min(weights[i - 1], weights[i]) * 0.49,
+    );
+    for (
+      let j = Math.max(a + 1, cursor - 2 * fps);
+      j < Math.min(b, cursor + 2 * fps);
+      j++
+    ) {
+      if (!voice.gap[j]) continue;
+      const distance = Math.abs(mass[j] - target) / tolerance;
+      const value = voice.gap[j] - 0.85 * distance ** 2;
+      if (distance < 1 && value > score) {
+        best = j;
+        score = value;
+      }
+    }
+    cuts.push(Math.min(start + len, Math.max(cuts.at(-1), best / fps)));
+  }
+  return [...cuts, start + len];
+}
+
+export function timeShot(shot, voice) {
+  const { say, cap, talk, start, len } = shot;
+  const parts = talk && say.trim() ? speechParts(say) : [];
+  if (parts.length < 2) {
+    return {
+      ...shot,
+      cues: cueWords(shot, start, len, voice),
+      dialogue: parts.length ? [[start, start + len]] : [],
+    };
+  }
+  const cuts = speechCuts(parts, start, len, voice);
+  const dialogue = parts.flatMap((part, i) =>
+    part.dialogue ? [[cuts[i], cuts[i + 1]]] : [],
+  );
+  const captions = cap == null ? parts : speechParts(cap);
+  const sameStructure =
+    captions.length === parts.length &&
+    captions.every((p, i) => p.dialogue === parts[i].dialogue);
+  const cues = sameStructure
+    ? captions.flatMap((part, i) => {
+        const group = cueWords(part, cuts[i], cuts[i + 1] - cuts[i], voice);
+        group[0].breakBefore = i > 0;
+        return group;
+      })
+    : cueWords(shot, start, len, voice);
+  return { ...shot, cues, dialogue };
+}
+
+export function speechLevel(shot, time, voice) {
+  if (!shot.dialogue.some(([from, to]) => time >= from && time < to)) return 0;
+  // Undefined requests the renderer's simulated speech when no audio is loaded.
+  return voice?.level(time);
 }
