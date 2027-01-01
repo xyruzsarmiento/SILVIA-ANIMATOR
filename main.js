@@ -1,3 +1,6 @@
+import "@fontsource/archivo-black/latin-400.css";
+import "@fontsource/poppins/latin-800.css";
+import { subtitles } from "./captions.js";
 import { town } from "./town.js";
 import { townStory, townPrompt } from "./townStory.js";
 import shop from "./shop.js";
@@ -27,6 +30,11 @@ import { illustration } from "./cartoon.js";
 import { analyze, align, cueWords } from "./timing.js";
 import { engine } from "./scene.js";
 import * as sound from "./sound.js";
+await Promise.allSettled([
+  document.fonts.load('32px "Archivo Black"'),
+  document.fonts.load("800 32px Poppins"),
+]);
+
 const $ = (id) => document.getElementById(id);
 const icons = () =>
   createIcons({
@@ -81,65 +89,6 @@ function notify(message) {
 }
 let voice = null,
   anchors = {};
-function subtitles(s, time) {
-  const { width: w, height: h } = ctx.canvas;
-  const current = s.cues.findLastIndex((c) => c.time <= time + 0.045);
-  if (current < 0) return;
-  if (mode === "roblox") {
-    const word = s.cues[current].word;
-    const age = Math.max(0, time - s.cues[current].time);
-    const size = Math.round(
-      Math.min(w * 0.091, h * 0.099) *
-        (1 + 0.1 * Math.sin(Math.min(1, age / 0.13) * Math.PI)),
-    );
-    ctx.font = "1000 " + size + "px Arial,sans-serif";
-    ctx.textBaseline = "middle";
-    ctx.textAlign = "center";
-    ctx.lineJoin = "round";
-    const y = h * (w < h ? 0.727 : 0.826);
-    ctx.lineWidth = 0.2 * size;
-    ctx.strokeStyle = "#100e16";
-    ctx.strokeText(word, w / 2, y, w * 0.9);
-    ctx.fillStyle = current % 3 === 2 ? "#ffdf46" : "#fff";
-    ctx.fillText(word, w / 2, y, w * 0.9);
-    return;
-  }
-  const size = Math.round(Math.min(w * 0.067, h * 0.071));
-  ctx.font = "1000 " + size + "px Arial,sans-serif";
-  ctx.lineJoin = "round";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  let group = [],
-    width = 0;
-  const space = ctx.measureText(" ").width;
-  for (const [i, c] of s.cues.entries()) {
-    const measure = ctx.measureText(c.word).width;
-    if (
-      group.length &&
-      (group.length === 4 ||
-        width + space + measure > w * 0.88 ||
-        /[.!?,]$/.test(group.at(-1).word))
-    ) {
-      if (i > current) break;
-      group = [];
-      width = 0;
-    }
-    if (group.length) width += space;
-    group.push({ ...c, i, measure });
-    width += measure;
-  }
-  let x = (w - width) / 2;
-  const y = h * (w < h ? 0.714 : 0.84);
-  ctx.strokeStyle = "#180f16";
-  ctx.lineWidth = size * 0.21;
-  for (const c of group) {
-    const center = group.length === 1 ? w / 2 : x + c.measure / 2;
-    ctx.strokeText(c.word, center, y, w * 0.9);
-    ctx.fillStyle = c.i === current ? "#ffdf6b" : "white";
-    ctx.fillText(c.word, center, y, w * 0.9);
-    x += c.measure + space;
-  }
-}
 function badge(part, w, h) {
   if (!Number.isInteger(part) || part < 1 || part > 999) return;
   const size = Math.min(w * 0.046, h * 0.047);
@@ -220,13 +169,6 @@ function draw(t) {
     ctx.fillStyle = "#17154b22";
     ctx.fillRect(0, 0, w, h);
   }
-  const shade = ctx.createLinearGradient(0, h * 0.59, 0, h);
-  shade.addColorStop(0, "transparent");
-  shade.addColorStop(1, "#110b2080");
-  if (cc) {
-    ctx.fillStyle = shade;
-    ctx.fillRect(0, 0, w, h);
-  }
   if (s.chars.some((c) => c.emote === "tanong")) {
     ctx.font = "bold " + Math.round(w * 0.13) + "px Arial";
     ctx.fillStyle = "#ffe069";
@@ -247,7 +189,7 @@ function draw(t) {
     ctx.fillRect(0, 0, w, h);
   }
   if (mode !== "roblox") badge(story.part, w, h);
-  if (cc) subtitles(s, time);
+  if (cc) subtitles(ctx, s.cues, time, mode);
   if (voice)
     $("syncInfo").textContent =
       "Shot " +
